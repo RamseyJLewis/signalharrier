@@ -37,7 +37,7 @@ Open `http://127.0.0.1:8000/`. The build refuses to overwrite an existing `dist-
 
 The audience builder, typed nested rules, synthetic eligibility, neutral drafts, worksheets and local import/export are intended to remain free without an account.
 
-Continue building verified Adobe mappings, advanced integrations, scoped real data access, server-side authentication and persistent work and reports. Invited accounts get explicit feature grants and limits; Ramsey's private Founder Mode can use enabled capabilities and administer them. No vendor calls or real-data capture are enabled.
+No Adobe mapping is verified yet. Planned next are mappings checked in an authorized tenant, advanced integrations, scoped real data access, server-side authentication and persistent work and reports. Invited accounts get explicit feature grants and limits; Ramsey's private Founder Mode can use enabled capabilities and administer them. No vendor calls or real-data capture are enabled.
 
 [Request Founder Access](https://ramseyjlewis.com/contact/) to contact Ramsey directly about advanced access. Requests are not sign-up, payment or administrative privileges. Existing preview access and release gates stay unchanged; no paid service, public access change or production deployment is authorized.
 

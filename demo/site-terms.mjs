@@ -6,7 +6,7 @@ export const TERMS_SCHEMA='harrier-site-terms/1';
 export const VALUE_LENGTH=64;
 // Visitor and device type map to built-in Target categories, so they have no parameter.
 export const termSignals=Object.freeze(['pageType','locale','cartItems']);
-const UNSAFE=/[\p{Cc}\p{Cs}\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
+const UNSAFE=/[\p{Cc}\p{Cs}\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
 const PERSONAL=/@|:\/\/|\d(?:[\s().-]*\d){6}/;
 const isNumber=text=>/^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i.test(text);
 // How Target compares text is not verified. Values that look alike are therefore

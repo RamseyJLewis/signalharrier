@@ -17,7 +17,7 @@ test('site names round-trip, may be partial, and stay separate from drafts',()=>
 });
 test('personal data, identifiers and unclear values are refused without being repeated',()=>{
  const refused=[page({product:'person@example.invalid'}),page({product:'https://x.invalid'}),page({product:'+1 (555) 010-9999'}),page({product:'PDP'},'userId'),page({product:'PDP'},'profile.tier'),
-  page({product:'a\u202eb'}),page({product:''}),page({product:' PDP'}),page({product:'x'.repeat(65)}),page({product:7}),page({account:'x'}),make({visitorType:{parameter:'p',values:{}}}),
+  page({product:'a\u202eb'}),page({product:'a\u061cb'}),page({product:''}),page({product:' PDP'}),page({product:'x'.repeat(65)}),page({product:7}),page({account:'x'}),make({visitorType:{parameter:'p',values:{}}}),
   make({cartItems:{parameter:'cartCount',values:{}}}),make({pageType:{parameter:'same',values:{}},cartItems:{parameter:'Same'}}),{...full,source:'captured'},{...full,extra:1}];
  for(const value of refused)assert.throws(()=>parseTerms(value),e=>!/example\.invalid|x\.invalid|9999/.test(e.message),JSON.stringify(value));
 });
