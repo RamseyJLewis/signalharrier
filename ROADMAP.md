@@ -130,3 +130,10 @@ Advisory v2 flags same-parameter AND across group branches (default Adobe catego
 - [x] `node scripts/build-review.mjs` makes a folder of pages that open with a double-click, so checks on a computer need no hosting. It refuses uncommitted changes, names its commit on every page and is compared with the packaged preview in CI.
 - [x] The practitioner questions are now a 15-minute walkthrough with one sample worksheet. Every page, the sample included, shows the full commit it came from.
 - [ ] Phone checks still need an approved update of the private preview.
+
+## Sprint 23 — clearer mapping evidence and stronger worksheet tests
+- [x] Each condition says what Adobe's public pages document, what is open and which test would settle it. There is no score.
+- [x] The worksheet lists possible build mistakes with the visitors that reveal each one, and adds a visitor where one would go unnoticed. Random audiences check this against a separate evaluator.
+- [x] The worksheet warns about audience names that Adobe says it refuses.
+- [x] [What is not exported, and why](docs/ADOBE-MAPPING-REVIEW.md) is written down.
+- [ ] Independent review, and an Adobe Target practitioner's view of the new wording and tests.

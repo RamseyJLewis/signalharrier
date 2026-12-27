@@ -28,7 +28,9 @@ SignalHarrier helps you plan an audience, find mistakes in its rules, and hand i
 
 - It is a guide for a person, not a file that Adobe Target can import.
 - Its Adobe categories and evaluators are candidates from public documentation. Confirm each one in your own test environment.
+- "Tests that would settle each mapping" lists what Adobe's public pages say, and what to try where they are silent. None of it has been tested in Adobe Target.
 - Run every test visitor there and write down what you see. If a result differs from the worksheet, stop and check the rule it names.
+- "If a result differs" lists possible build mistakes, such as AND instead of OR, and the visitors each one changes. Find the row that matches what you saw. It covers one mistake at a time and listed values only, not how Target behaves.
 - If the worksheet says "Do not sign off yet", fix the rules or add the site names it lists, then download a new one.
 - For missing signals, ask an Adobe Target practitioner which cases can be reproduced in an authorized test account. Record what Target does, or why a case cannot be reproduced. The Adobe pages reviewed do not say.
 

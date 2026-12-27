@@ -17,7 +17,7 @@ test('nested signal mapping remains site-contract-dependent, preserving numeric 
 
 test('same-parameter AND is explicitly flagged at the group boundary; OR-only alternatives are not',()=>{
  const range=draft({kind:'group',logic:'AND',children:[condition('cartItems','at_least',1),condition('cartItems','at_most',3)]});
- const r=reviewMapping(range);assert.equal(r.schema,'harrier-adobe-review/3');
+ const r=reviewMapping(range);assert.equal(r.schema,'harrier-adobe-review/4');
  assert.deepEqual(r.groupRisks.map(({path,signal,code})=>({path,signal,code})),[{path:'1',signal:'cartItems',code:'same-parameter-and'}]);
  assert.match(r.groupRisks[0].note,/custom expressions/);assert.equal(r.apiReady,false);
  const choices=draft({kind:'group',logic:'OR',children:[condition('pageType','equals','product'),condition('pageType','equals','homepage')]});

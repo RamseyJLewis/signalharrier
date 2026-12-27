@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { renderMarkdown } from '../demo/markdown.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const previewFiles = [["demo/index.html","index.html"],["demo/styles.css","styles.css"],["demo/app.mjs","app.mjs"],["demo/core.mjs","core.mjs"],["demo/mapping-review.mjs","mapping-review.mjs"],["demo/audience-analysis.mjs","audience-analysis.mjs"],["demo/capabilities.mjs","capabilities.mjs"],["demo/drafts.mjs","drafts.mjs"],["demo/worksheet.mjs","worksheet.mjs"],["demo/parameter-names.mjs","parameter-names.mjs"],["demo/site-terms.mjs","site-terms.mjs"],["demo/work-history.mjs","work-history.mjs"],["demo/markdown.mjs","markdown.mjs"],["demo/harrier-mark.png","harrier-mark.png"],["demo/product-mark.png","product-mark.png"]];
+export const previewFiles = [["demo/index.html","index.html"],["demo/styles.css","styles.css"],["demo/app.mjs","app.mjs"],["demo/core.mjs","core.mjs"],["demo/build-mistakes.mjs","build-mistakes.mjs"],["demo/mapping-review.mjs","mapping-review.mjs"],["demo/audience-analysis.mjs","audience-analysis.mjs"],["demo/capabilities.mjs","capabilities.mjs"],["demo/drafts.mjs","drafts.mjs"],["demo/worksheet.mjs","worksheet.mjs"],["demo/parameter-names.mjs","parameter-names.mjs"],["demo/site-terms.mjs","site-terms.mjs"],["demo/work-history.mjs","work-history.mjs"],["demo/markdown.mjs","markdown.mjs"],["demo/harrier-mark.png","harrier-mark.png"],["demo/product-mark.png","product-mark.png"]];
 // The guide testers read is the reviewed Markdown file, so the two cannot drift apart.
 export async function buildGuide() {
   const { title, html } = renderMarkdown(await readFile(join(root, 'docs/USER-GUIDE.md'), 'utf8'));

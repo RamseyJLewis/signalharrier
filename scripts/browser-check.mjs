@@ -8,7 +8,7 @@ await runBrowserChecks(async b=>{
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).backgroundColor'),'rgb(169, 215, 191)');
  assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).color'),'rgb(16, 24, 32)');
  assert.equal(await b.disabled('#export'),true);
- assert.equal(await b.count('#capabilities li'),12);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
+ assert.equal(await b.count('#capabilities li'),13);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
  await b.accessible('start, desktop');
  // The browser asks before closing only while typed work exists nowhere else.
  const warns=()=>b.evaluate('const e=new Event("beforeunload",{cancelable:true});dispatchEvent(e);return e.defaultPrevented;');
@@ -155,10 +155,10 @@ await runBrowserChecks(async b=>{
  await b.download('#saveTerms','signalharrier-site-names.json');await b.click('#confirmTerms');assert.equal(await warns(),false);
  await b.openDownload('signalharrier-worksheet.html');
  const tables=await b.evaluate('return [...document.querySelectorAll("table")].map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent)))');
- assert.deepEqual(tables.map(t=>[t.length,t[0].length]),[[7,7],[8,9],[6,8]]);
+ assert.deepEqual(tables.map(t=>[t.length,t[0].length]),[[7,7],[6,4],[9,9],[19,2],[6,8]]);
  // Every table offers its column names, and every checklist box says what it is for.
  const heard=await b.spoken();assert.deepEqual(heard.filter(n=>n.role==='columnheader').map(n=>n.name),tables.flatMap(t=>t[0]));
- const boxes=heard.filter(n=>n.role==='checkbox');assert.ok(boxes.length>5);assert.ok(boxes.every(n=>n.name.length>20));assert.equal(heard.filter(n=>n.role==='table').length,3);
+ const boxes=heard.filter(n=>n.role==='checkbox');assert.ok(boxes.length>5);assert.ok(boxes.every(n=>n.name.length>20));assert.equal(heard.filter(n=>n.role==='table').length,5);
  for(const paper of ['A4','Letter'])for(const landscape of [true,false]){
   // Chrome follows the page's landscape setting, so clear it to print like a browser that does not.
   if(!landscape)await b.evaluate('const s=document.createElement("style");s.id="portrait";s.textContent="@page{size:auto}";document.head.append(s)');

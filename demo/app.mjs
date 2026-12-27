@@ -1,4 +1,4 @@
-import {reviewMapping} from './mapping-review.mjs';
+import {confidenceLabels,reviewMapping} from './mapping-review.mjs';
 import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
 import {capabilities,statusLabels} from './capabilities.mjs';
 import {MAX_DRAFT_BYTES,examples,readSavedFile} from './drafts.mjs';
@@ -176,7 +176,7 @@ $('preview').addEventListener('click',()=>{
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
  tryVisitor();
  const {plan,blockers}=reviewWorksheet(draft,terms);
- $('testVisitors').textContent=blockers.length?'The worksheet cannot be signed off yet. '+blockers.map(b=>b.replace(' Fix the problems in section 2.',' See Audience checks.').replace(' Enter the ones listed in section 3.',' Add them under “Your site’s names”.')).join(' '):plan.visitors.length+' test visitors cover every condition. The worksheet lists them with a build checklist.';
+ $('testVisitors').textContent=blockers.length?'The worksheet cannot be signed off yet. '+blockers.map(b=>b.replace(' Fix the problems in section 2.',' See Audience checks.').replace(' Enter the ones listed in section 3.',' Add them under “Your site’s names”.')).join(' '):plan.visitors.length+' test visitors cover every condition and reveal '+plan.mistakes.length+' possible build mistakes. The worksheet lists them with a build checklist.';
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
  $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate. '+analysis.domain;
@@ -185,7 +185,7 @@ $('preview').addEventListener('click',()=>{
    ?[indent+node.path+' · '+node.logic+' · '+node.outcome+' — '+node.reason,...node.children.flatMap(child=>lines(child,indent+'  '))]
    :[indent+node.path+' · '+signalNames[node.signal]+' '+operatorNames[node.operator].toLowerCase()+' '+node.expected+' — '+node.outcome+' (observed: '+(node.observed??'absent')+'). '+node.reason];
  $('trace').textContent=evaluations.map(([name,result])=>[name,...lines(result.tree)].join('\n')).join('\n\n');
- const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
+ const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note+'\n'+confidenceLabels[c.confidence]+'. '+c.known+' To settle it: '+c.settle).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
  }catch(e){invalidate();if(/audience name/.test(e.message)){$('nameError').textContent=e.message;$('name').setAttribute('aria-invalid','true');$('name').focus({preventScroll:true});$('name').parentElement.scrollIntoView({block:'nearest'});}else show('status',e.message);}});
 function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');work.prepare('rules',snapshot());offerConfirmation();$('exportStatus').textContent='Draft JSON export prepared. Check your downloads, then confirm that you have it. Until then it counts as unsaved.';});

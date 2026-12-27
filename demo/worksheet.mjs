@@ -2,7 +2,8 @@
 // import file, and expected results come from the neutral engine, not from Adobe.
 import {catalog,signalNames,parseDraft,compareValue,decide,evaluateDraft} from './core.mjs';
 import {analyzeDraft,describeCondition,describeDraft} from './audience-analysis.mjs';
-import {reviewMapping} from './mapping-review.mjs';
+import {coverMistakes} from './build-mistakes.mjs';
+import {confidenceLabels,reviewMapping} from './mapping-review.mjs';
 import {renderMarkdown} from './markdown.mjs';
 import {emptyTerms,parseTerms,siteTerm,termSignals} from './site-terms.mjs';
 
@@ -49,6 +50,11 @@ export function planTestVisitors(value){
  for(const expect of ['match','no-match'])if(totals[expect]&&!visitors.some(v=>v.expect===expect)){
   visitors.push({visitor:all.find(visitor=>results.get(keyOf(visitor))===expect),expect,checks:[]});
  }
+ // Add a visitor wherever a common build mistake would otherwise go unnoticed.
+ const constant=totals.match===0?'no-match':totals['no-match']===0?'match':null;
+ // An audience that cannot be signed off needs its rules fixed first, so it gets no such list.
+ const cover=constant===null&&!untested.length?coverMistakes(draft.tree,all,visitors.map(v=>v.visitor)):{added:[],mistakes:[],sameResult:[]};
+ visitors.push(...cover.added.map(v=>({...v,checks:[]})));
  // For each signal, search every combination of the others for one where leaving it
  // out makes the result unknown. Record the signal when no such combination exists.
  const missing=[],neverUnknown=[],ordered=[...visitors.map(v=>v.visitor),...all];
@@ -61,8 +67,8 @@ export function planTestVisitors(value){
   }
   if(found)missing.push({visitor:found,missing:signal});else neverUnknown.push(signal);
  }
- const constant=totals.match===0?'no-match':totals['no-match']===0?'match':null;
- return {schema:'harrier-test-visitors/2',source:'synthetic-fixture',signals,visitors,missing,neverUnknown,untested,constant,
+ return {schema:'harrier-test-visitors/3',source:'synthetic-fixture',signals,visitors,missing,neverUnknown,untested,constant,
+  mistakes:cover.mistakes,sameResult:cover.sameResult,
   // Sign-off needs a result that can vary and an isolating pair for every condition.
   readyForSignOff:constant===null&&untested.length===0};
 }
@@ -102,27 +108,38 @@ export function buildWorksheet(value,termsValue=emptyTerms()){
   const term=siteTerm(terms,c.signal,c.value);
   return [term?plain(term.parameter):'Not entered',term?.value!=null?plain(term.value):'Not entered'];
  };
+ // Conditions with the same open point share one test.
+ const settling=new Map();
+ for(const {path,known,settle} of review.conditions){const key=known+settle;if(!settling.has(key))settling.set(key,{paths:[],known,settle});settling.get(key).paths.push(path);}
  const lines=[
   '# Audience worksheet: '+plain(draft.name),'',
   '**This is a guide for building the audience by hand. It is not an Adobe import file.** Adobe Target compatibility is unverified. Expected results come from the SignalHarrier rule engine on synthetic values.','',
+  ...(/^[=+\-!@]/.test(draft.name)?['**Rename this audience before building it.** Adobe says audience names cannot start with =, +, -, ! or @.','']:[]),
   '## 1. The rule','',
   ...describeDraft(draft).map(({path,depth,text})=>'  '.repeat(depth)+'- '+(path==='root'?'':path+': ')+text),'',
   '## 2. Problems to fix first','',
   ...(analysis.findings.length?analysis.findings.map(f=>'- **'+(f.severity==='problem'?'Problem':'Warning')+'.** '+f.message):['No contradictions or redundant rules found.']),'',
   '## 3. Where each condition might go in Adobe Target','',
-  ...table(['Rule','Condition','Candidate category','Candidate evaluator','Your parameter','Your value','Status'],review.conditions.map(c=>[c.path,describeCondition(rules.get(c.path)),c.category,c.candidateEvaluator??'Not identified',...yours(rules.get(c.path)),c.status==='documented-concept'?'Concept documented':'Needs a site contract'])),'',
+  ...table(['Rule','Condition','Candidate category','Candidate evaluator','Your parameter','Your value','Public documentation'],review.conditions.map(c=>[c.path,describeCondition(rules.get(c.path)),c.category,c.candidateEvaluator??'Not identified',...yours(rules.get(c.path)),confidenceLabels[c.confidence]])),'',
+  'Conditions by what public pages say. '+Object.entries(confidenceLabels).map(([level,label])=>label+': '+review.confidence[level]).join('. ')+'. **None of these mappings has been tested in Adobe Target.**','',
   'Your parameter names and values were typed in by hand. SignalHarrier has not checked them against your site or Adobe Target. How Target compares similar values is unverified.','',
   'Confirm before building:','',
   ...gaps.map(gap=>'- [ ] Still to enter. '+gap+'.'),
   ...review.conditions.map(c=>'- [ ] Rule '+c.path+': '+c.note),
   ...review.groupRisks.map(r=>'- [ ] '+(r.path==='root'?'Whole audience':'Group '+r.path)+' ('+r.signal.split(', ').map(s=>signalNames[s]).join(', ')+'): '+r.note),'',
+  '### Tests that would settle each mapping','',
+  ...table(['Rules','What public Adobe pages say','Test in an authorized test account','Seen in Target'],[...settling.values()].map(s=>[s.paths.join(', '),s.known,s.settle,''])),'',
   '## 4. Test visitors','',
   'Use a test environment and made-up values only.',''];
  const paired=[...rules.keys()].filter(path=>!plan.untested.includes(path));
  if(paired.length)lines.push('These rules each have two visitors that differ in one signal and should get different results: '+paired.join(', ')+'.','');
  if(plan.constant)lines.push('**Every listed value combination gives the same result: '+results[plan.constant]+'.** Testing cannot show that this audience was built correctly.','');
  if(plan.untested.length)lines.push('**No pair of visitors tests these rules on their own: '+plan.untested.join(', ')+'.** Another rule covers or contradicts them. See section 2.','');
- lines.push(...table(['#',...heads,'Expected','Tests rule','Seen in Target'],plan.visitors.map((v,i)=>[i+1,...show(v.visitor),results[v.expect],v.checks.join(', ')||'Whole audience only',''])),'');
+ lines.push(...table(['#',...heads,'Expected','Tests rule','Seen in Target'],plan.visitors.map((v,i)=>[i+1,...show(v.visitor),results[v.expect],v.checks.join(', ')||(plan.readyForSignOff?'Build mistakes':'Whole audience only'),''])),'');
+ const shown=plan.mistakes.filter(m=>m.kind!=='value');
+ if(shown.length)lines.push('### If a result differs','','Look for the mistake whose visitors match the ones that differ. SignalHarrier compared '+(plan.mistakes.length+plan.sameResult.length)+' possible mistakes with the rule, including wrong values. Every one that changes a result for a listed value is revealed by at least one visitor above. Several mistakes at once, other mistakes, values outside the list and Target’s own behavior are not covered.','',
+  ...table(['Possible mistake','Visitors that would differ'],shown.map(m=>[m.text,m.revealedBy.join(', ')])),'');
+ if(plan.sameResult.length)lines.push('These mistakes would not change any result for the listed values, so testing cannot reveal them: '+plan.sameResult.join('; ')+'.','');
  lines.push('### Missing signals','');
  if(plan.missing.length)lines.push('These are hypothetical missing values in SignalHarrier, not instructions to omit a built-in Adobe Target category. Ask an Adobe Target practitioner which cases can be reproduced in an authorized test account; record the observed result or why a case cannot be reproduced. Do not assume equivalent behavior.','',
   ...table(['Synthetic value omitted',...heads,'SignalHarrier','Seen in Target'],plan.missing.map(m=>[signalNames[m.missing],...show(m.visitor),'Unknown',''])),'');
