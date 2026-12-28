@@ -28,10 +28,10 @@ function relabel(){
 function items(target,entries){target.replaceChildren(...entries.map(({text,className='',depth=0})=>{const li=document.createElement('li');li.textContent=text;li.className=className+(depth?' depth-'+depth:'');return li;}));}
 // Keep keyboard users in place when the control they used disappears.
 function removeAndFocus(el){const parent=el.parentElement,near=el.nextElementSibling??el.previousElementSibling;el.remove();invalidate();(near?.querySelector('select')??parent.parentElement.querySelector(':scope > .actions button')).focus();}
-function field(label,id,entries){const box=document.createElement('div'),l=document.createElement('label'),s=document.createElement('select');l.htmlFor=id;l.textContent=label;s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;s.append(o);}box.append(l,s);return {box,s};}
+function field(label,id,entries){const box=document.createElement('div');box.className='hx-field';const l=document.createElement('label'),s=document.createElement('select');l.htmlFor=id;l.textContent=label;s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;s.append(o);}box.append(l,s);return {box,s};}
 function setOptions(select,entries){select.replaceChildren();for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.append(o);}}
 function count(kind){return $('rules').querySelectorAll('[data-kind="'+kind+'"]').length;}
-function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind;b.addEventListener('click',action);return b;}
+function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind==='danger'?'hx-text-btn danger':'hx-btn';b.addEventListener('click',action);return b;}
 // The limits apply when someone adds a rule. Rules passed as `node` were already within them:
 // they come from a checked draft or from this page, and undo must rebuild every one.
 function condition(container,node=null){
@@ -53,10 +53,10 @@ function group(container,depth,node=null){
  const legend=document.createElement('legend');
  const logic=field('Match logic','logic-'+id,[['AND','All conditions (AND)'],['OR','Any condition (OR)']]);
  logic.s.addEventListener('change',invalidate);
- const children=document.createElement('div');children.className='stack group-children';
- const actions=document.createElement('div');actions.className='actions';
+ const children=document.createElement('div');children.className='group-children';
+ const actions=document.createElement('div');actions.className='actions hx-buttons';
  // A new rule takes focus. It appears before the button, where a keyboard would have to go back for it.
- const limit=document.createElement('p');limit.className='status group-limit';limit.setAttribute('role','status');
+ const limit=document.createElement('p');limit.className='hx-message group-limit';limit.setAttribute('role','status');
  const add=build=>()=>{const before=children.childElementCount,message=build();if(children.childElementCount>before)children.lastElementChild.querySelector('select').focus();else limit.textContent=message??'';};
  actions.append(button('Add condition',add(()=>condition(children))));
  if(depth<LIMITS.depth)actions.append(button('Add group',add(()=>group(children,depth+1))));
@@ -72,7 +72,7 @@ function group(container,depth,node=null){
 let terms=null;
 const termInputs=termSignals.map(signal=>{
  const box=document.createElement('fieldset'),legend=document.createElement('legend');box.className='rule-group';legend.textContent=signalNames[signal];box.append(legend);
- const input=(label,id,max)=>{const wrap=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');l.htmlFor=i.id=id;l.textContent=label;i.maxLength=max;i.autocomplete='off';i.spellcheck=false;i.addEventListener('input',invalidate);wrap.append(l,i);box.append(wrap);return i;};
+ const input=(label,id,max)=>{const wrap=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');wrap.className='hx-field';l.htmlFor=i.id=id;l.textContent=label;i.maxLength=max;i.autocomplete='off';i.spellcheck=false;i.addEventListener('input',invalidate);wrap.append(l,i);box.append(wrap);return i;};
  const parameter=input('Parameter name','term-'+signal,PARAMETER_LENGTH);
  const values=catalog[signal].type==='integer'?[]:catalog[signal].values.map(value=>[value,input('Your value for “'+value+'”','term-'+signal+'-'+value,VALUE_LENGTH)]);
  $('terms').append(box);return {signal,parameter,values};

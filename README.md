@@ -1,7 +1,5 @@
 # SignalHarrier
 
-![SignalHarrier product mark](demo/product-mark.png)
-
 **Make audience rules understandable.**
 
 SignalHarrier is an audience design tool for personalization practitioners and implementation teams. It turns audience intent into explicit rules that can be reviewed, tested and handed off before an experience goes live.

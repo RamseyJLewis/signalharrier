@@ -2,11 +2,11 @@ import assert from 'node:assert/strict';
 import {runBrowserChecks} from './browser-harness.mjs';
 import {PAPER,checkPrintedWorksheet} from './pdf-check.mjs';
 await runBrowserChecks(async b=>{
- assert.ok(await b.evaluate('return document.images.length > 0 && [...document.images].every(i=>i.complete && i.naturalWidth>0 && i.getAttribute("alt")==="")'));
+ assert.ok(await b.evaluate('return document.fonts.ready.then(()=>["400","500","600"].every(w=>document.fonts.check(w+" 16px Barlow")&&[...document.fonts].some(f=>f.family.includes("Barlow")&&f.weight===w&&f.status==="loaded")))'));
  assert.ok(await b.evaluate('return document.querySelector("link[rel=icon]")?.getAttribute("href")?.endsWith(".png") === true'));
  assert.equal(await b.evaluate('return getComputedStyle(document.body).backgroundColor'),'rgb(16, 24, 32)');
- assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).backgroundColor'),'rgb(169, 215, 191)');
- assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).color'),'rgb(16, 24, 32)');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#preview")).backgroundColor'),'rgb(237, 241, 242)');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#preview")).color'),'rgb(16, 24, 32)');
  assert.equal(await b.disabled('#export'),true);
  assert.equal(await b.count('#capabilities li'),13);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
  await b.accessible('start, desktop');

@@ -6,16 +6,32 @@ import { fileURLToPath } from 'node:url';
 import { renderMarkdown } from '../demo/markdown.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-export const previewFiles = [["demo/index.html","index.html"],["demo/styles.css","styles.css"],["demo/app.mjs","app.mjs"],["demo/core.mjs","core.mjs"],["demo/build-mistakes.mjs","build-mistakes.mjs"],["demo/mapping-review.mjs","mapping-review.mjs"],["demo/audience-analysis.mjs","audience-analysis.mjs"],["demo/capabilities.mjs","capabilities.mjs"],["demo/drafts.mjs","drafts.mjs"],["demo/worksheet.mjs","worksheet.mjs"],["demo/parameter-names.mjs","parameter-names.mjs"],["demo/site-terms.mjs","site-terms.mjs"],["demo/work-history.mjs","work-history.mjs"],["demo/markdown.mjs","markdown.mjs"],["demo/harrier-mark.png","harrier-mark.png"],["demo/product-mark.png","product-mark.png"]];
+// The licenses must ship with the fonts.
+export const previewFiles = [
+  'index.html', 'instrument.css', 'tool.css', 'signal.css', 'app.mjs', 'core.mjs', 'build-mistakes.mjs', 'mapping-review.mjs', 'audience-analysis.mjs', 'capabilities.mjs', 'drafts.mjs', 'worksheet.mjs', 'parameter-names.mjs', 'site-terms.mjs', 'work-history.mjs', 'markdown.mjs', 'harrier-icon.png',
+  'barlow-latin-400-normal.woff2', 'barlow-latin-500-normal.woff2', 'barlow-latin-600-normal.woff2', 'ibm-plex-mono-latin-400-normal.woff2', 'barlow-ofl.txt', 'ibm-plex-mono-ofl.txt',
+].map(name => ['demo/' + name, name]);
 // The guide testers read is the reviewed Markdown file, so the two cannot drift apart.
+// It takes the drawn symbols and the suite header from the tool page, where the tool itself becomes a link.
 export async function buildGuide() {
   const { title, html } = renderMarkdown(await readFile(join(root, 'docs/USER-GUIDE.md'), 'utf8'));
+  const page = await readFile(join(root, 'demo/index.html'), 'utf8');
+  const [symbols] = /<svg class="hx-symbols"[\s\S]*?<\/defs><\/svg>/.exec(page), [header] = /<header>[\s\S]*?<\/header>/.exec(page);
+  const here = /<span class="hx-here" aria-current="page">([\s\S]*?)<\/span><\/li>/;
+  if (!here.test(header)) throw new Error('The suite header does not mark this tool.');
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"><title>${title} | Harrier CX</title><link rel="icon" type="image/png" href="./product-mark.png"><link rel="stylesheet" href="./styles.css"></head>
-<body><header><div class="bar"><a class="brand" href="https://harriercx.com/" target="_blank" rel="noopener"><img class="hx-brand-mark" src="./harrier-mark.png" width="34" height="34" alt="">HARRIER CX<span class="visually-hidden"> home (opens in a new tab)</span></a><nav class="suite-nav" aria-label="Harrier CX tools"><ul><li><a href="https://harriercx.com/tagharrier.html" target="_blank" rel="noopener">TagHarrier<span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a href="./index.html">SignalHarrier</a></li><li><a href="https://lift.harriercx.com/" target="_blank" rel="noopener">LiftHarrier<span class="visually-hidden"> (opens in a new tab)</span></a></li><li><a href="https://stat.harriercx.com/" target="_blank" rel="noopener">StatHarrier<span class="visually-hidden"> (opens in a new tab)</span></a></li></ul></nav><span class="stage">Development preview</span></div></header><main class="guide">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"><title>${title} | Harrier CX</title><link rel="icon" type="image/png" href="./harrier-icon.png">
+<link rel="stylesheet" href="./instrument.css">
+<link rel="stylesheet" href="./tool.css">
+<link rel="stylesheet" href="./signal.css">
+</head>
+<body class="hx hx-housing">${symbols}<a class="hx-skip" href="#main">Skip to content</a>
+${header.replace(here, '<a href="./index.html">$1</a></li>')}
+<aside class="hx-preview" aria-label="Status"><strong>Development preview.</strong></aside>
+<main id="main" class="hx-page" tabindex="-1"><div class="guide hx-sheet">
 ${html}
 <p><a href="./index.html">Open SignalHarrier</a></p>
-</main><footer>Harrier CX — Independent tools for digital experience teams.</footer></body></html>
+</div></main><footer class="page-foot">Harrier CX. Independent tools for digital experience teams.</footer></body></html>
 `;
 }
 export async function buildPreview(output = join(root, 'dist-preview')) {

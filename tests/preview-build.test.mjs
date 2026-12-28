@@ -11,7 +11,7 @@ test('preview packages only the intended web files and verifies checksums', asyn
   try {
     const output = join(temp, 'preview');
     await buildPreview(output);
-    const expected = ["app.mjs", "audience-analysis.mjs", "build-mistakes.mjs", "capabilities.mjs", "core.mjs", "drafts.mjs", "guide.html", "harrier-mark.png", "index.html", "mapping-review.mjs", "markdown.mjs", "parameter-names.mjs", "preview-manifest.json", "product-mark.png", "site-terms.mjs", "styles.css", "work-history.mjs", "worksheet.mjs"];
+    const expected = ["app.mjs", "audience-analysis.mjs", "barlow-latin-400-normal.woff2", "barlow-latin-500-normal.woff2", "barlow-latin-600-normal.woff2", "barlow-ofl.txt", "build-mistakes.mjs", "capabilities.mjs", "core.mjs", "drafts.mjs", "guide.html", "harrier-icon.png", "ibm-plex-mono-latin-400-normal.woff2", "ibm-plex-mono-ofl.txt", "index.html", "instrument.css", "mapping-review.mjs", "markdown.mjs", "parameter-names.mjs", "preview-manifest.json", "signal.css", "site-terms.mjs", "tool.css", "work-history.mjs", "worksheet.mjs"];
     assert.deepEqual((await readdir(output)).sort(), expected);
     const manifest = JSON.parse(await readFile(join(output, 'preview-manifest.json'), 'utf8'));
     assert.equal(manifest.kind, 'synthetic-preview');
