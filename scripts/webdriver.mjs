@@ -9,7 +9,7 @@ import { homedir, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { buildPreview } from './build-preview.mjs';
 
-const MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', mjs: 'text/javascript; charset=utf-8', png: 'image/png', woff2: 'font/woff2', txt: 'text/plain; charset=utf-8' };
+const MIME = { html: 'text/html; charset=utf-8', css: 'text/css; charset=utf-8', mjs: 'text/javascript; charset=utf-8', png: 'image/png', txt: 'text/plain; charset=utf-8' };
 export const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function freePort() {

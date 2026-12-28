@@ -61,8 +61,7 @@ export async function buildReview(output, commit) {
   for (const [source, name] of packaged('.png')) images.set(name, await inline(source, 'image/png'));
   // The pages load these in the same order as the package lists them.
   const sheets = packaged('.css').map(([, name]) => `<link rel="stylesheet" href="./${name}">\n`).join('');
-  let styles = (await Promise.all(packaged('.css').map(([source]) => read(source)))).join('\n');
-  for (const [source, name] of packaged('.woff2')) styles = only(styles, `'./${name}'`, `'${await inline(source, 'font/woff2')}'`);
+  const styles = (await Promise.all(packaged('.css').map(([source]) => read(source)))).join('\n');
   // One file per page: styles, fonts and images go inside, and the policy names them exactly.
   // The hosted pages link to the other products. The offline copy keeps only the names of this one.
   const withoutSuiteLinks = html => {
@@ -72,7 +71,6 @@ export async function buildReview(output, commit) {
   };
   const selfContained = html => {
     let page = only(withoutSuiteLinks(html), sheets, `<style>${styles}</style>\n`);
-    page = only(page, "font-src 'self'", 'font-src data:');
     page = only(only(page, "style-src 'self'", `style-src 'sha256-${sha256(styles, 'base64')}'`), "img-src 'self'", 'img-src data:');
     for (const [name, data] of images) page = page.replaceAll(`"./${name}"`, `"${data}"`);
     return only(page, 'Development preview', 'Review copy ' + commit.slice(0, 7));

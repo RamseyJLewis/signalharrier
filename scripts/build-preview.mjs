@@ -6,10 +6,10 @@ import { fileURLToPath } from 'node:url';
 import { renderMarkdown } from '../demo/markdown.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-// The licenses must ship with the fonts.
+// The fonts are inside instrument.css, and their licenses must ship with it.
 export const previewFiles = [
   'index.html', 'instrument.css', 'tool.css', 'signal.css', 'app.mjs', 'core.mjs', 'build-mistakes.mjs', 'mapping-review.mjs', 'audience-analysis.mjs', 'capabilities.mjs', 'drafts.mjs', 'worksheet.mjs', 'parameter-names.mjs', 'site-terms.mjs', 'work-history.mjs', 'markdown.mjs', 'harrier-icon.png',
-  'barlow-latin-400-normal.woff2', 'barlow-latin-500-normal.woff2', 'barlow-latin-600-normal.woff2', 'ibm-plex-mono-latin-400-normal.woff2', 'barlow-ofl.txt', 'ibm-plex-mono-ofl.txt',
+  'barlow-ofl.txt', 'ibm-plex-mono-ofl.txt',
 ].map(name => ['demo/' + name, name]);
 // The guide testers read is the reviewed Markdown file, so the two cannot drift apart.
 // It takes the drawn symbols and the suite header from the tool page, where the tool itself becomes a link.
@@ -20,7 +20,7 @@ export async function buildGuide() {
   const here = /<span class="hx-here" aria-current="page">([\s\S]*?)<\/span><\/li>/;
   if (!here.test(header)) throw new Error('The suite header does not mark this tool.');
   return `<!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; base-uri 'none'; form-action 'none'"><title>${title} | Harrier CX</title><link rel="icon" type="image/png" href="./harrier-icon.png">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="color-scheme" content="dark"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self'; img-src 'self'; font-src data:; base-uri 'none'; form-action 'none'"><title>${title} | Harrier CX</title><link rel="icon" type="image/png" href="./harrier-icon.png">
 <link rel="stylesheet" href="./instrument.css">
 <link rel="stylesheet" href="./tool.css">
 <link rel="stylesheet" href="./signal.css">
