@@ -57,7 +57,7 @@ await withBrowser(browser, {}, async ({ url, downloads, command, at, run, open, 
     await (browser === 'safari' ? press(OPTION, TAB) : press(TAB)); await wait(async () => await active() === 'loadExample', 'Tab to reach the next button');
     await run('document.querySelector("#preview").focus()'); await press(ENTER);
   }
-  await until('#eligibility', /returningDesktop: match/); assert.match(await text('#eligibility'), /incomplete: unknown/);
+  await until('#eligibility', /Returning visitor on desktop, on a product page: match/); assert.match(await text('#eligibility'), /other details missing: unknown/);
   await pick('visitor-visitorType', 'new'); assert.match(await text('#visitorResult'), /^No match\./);
 
   const saved = await save('#export', 'signalharrier-draft.json');

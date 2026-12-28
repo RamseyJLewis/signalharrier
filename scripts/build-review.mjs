@@ -59,8 +59,14 @@ export async function buildReview(output, commit) {
   const styles = await read('demo/styles.css'), images = new Map();
   for (const [source, name] of previewFiles.filter(([source]) => source.endsWith('.png'))) images.set(name, 'data:image/png;base64,' + (await readFile(join(root, source))).toString('base64'));
   // One file per page: styles and images go inside, and the policy names them exactly.
+  // The hosted pages link to the other products. The offline copy keeps only the names of this one.
+  const withoutSuiteLinks = html => {
+    const parts = /<a class="brand" [^>]*>(<img [^>]*>HARRIER CX)<span[^>]*>[^<]*<\/span><\/a><nav class="suite-nav"[\s\S]*?<\/nav>/;
+    if (!parts.test(html)) throw Error('The suite header was not found.');
+    return html.replace(parts, '<div class="brand">$1</div><span>SignalHarrier</span>');
+  };
   const selfContained = html => {
-    let page = only(html, '<link rel="stylesheet" href="./styles.css">', `<style>${styles}</style>`);
+    let page = only(withoutSuiteLinks(html), '<link rel="stylesheet" href="./styles.css">', `<style>${styles}</style>`);
     page = only(only(page, "style-src 'self'", `style-src 'sha256-${sha256(styles, 'base64')}'`), "img-src 'self'", 'img-src data:');
     for (const [name, data] of images) page = page.replaceAll(`"./${name}"`, `"${data}"`);
     return only(page, 'Development preview', 'Review copy ' + commit.slice(0, 7));
