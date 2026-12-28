@@ -87,8 +87,9 @@ export function describeDraft(value){
 }
 // One sentence for the whole rule. Grouping words keep mixed AND and OR unambiguous. A rule that
 // would need brackets to stay clear is not squeezed into a sentence: the outline states it in full.
+// A missing value stays unknown, so “is not” becomes “has a value other than”.
 const plain=node=>node.kind==='group'&&node.children.length===1?plain(node.children[0]):node.kind==='group'?{...node,children:node.children.map(plain)}:node;
-const spoken=node=>node.signal==='cartItems'?'cart items are '+(verbs[node.operator].slice(3)+' '+node.value).trim():signalNames[node.signal].toLowerCase()+' '+verbs[node.operator]+' '+node.value;
+const spoken=node=>node.signal==='cartItems'?'cart items are '+(verbs[node.operator].slice(3)+' '+node.value).trim():signalNames[node.signal].toLowerCase()+' '+(node.operator==='not_equals'?'has a value other than':verbs[node.operator])+' '+node.value;
 const joined=(parts,word)=>parts.length<3?parts.join(' '+word+' '):parts.slice(0,-1).join(', ')+' '+word+' '+parts.at(-1);
 export function answerDraft(value){
  const draft=parseDraft(value),whole=analyzeDraft(draft).findings.find(f=>f.path==='root');
