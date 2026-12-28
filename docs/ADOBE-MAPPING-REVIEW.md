@@ -57,9 +57,9 @@ Each condition now carries one of three labels. They describe public documentati
 |---|---|---|
 | Documented concept | Visitor type, equals | Adobe lists New Visitor and Returning Visitor, but the page gives no definition or time window. |
 | Partly documented | Phone and tablet, page type and locale equals, cart item comparisons | The option or evaluator is listed, but overlap, capital letters or number handling is not described on that page. Adobe also says Target misidentifies Safari on Mac and iPad from version 14.0.2. |
-| Open question | Every "does not equal", and desktop | Nothing says what a missing value does under negation, and no desktop option is listed. |
+| Open question | Every "does not equal", and desktop | For custom parameters, nothing says what a missing value does under negation. For visitor type and device type, the review did not settle whether an exclusion can be built. No desktop option is listed. |
 
-The worksheet gives one test per open point. A practitioner runs it in an authorized test account.
+The worksheet gives one test per open point. A practitioner runs it in an authorized test account. For "does not equal" on a custom parameter, the test sends the value, a different value and no value. Visitor type and device type are built-in categories with no parameter to leave out, so there the practitioner first confirms whether the exclusion can be built, then compares the classifications that can be reproduced and writes down what stays open.
 
 ### What SignalHarrier does not export, and why
 

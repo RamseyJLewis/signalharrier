@@ -18,6 +18,9 @@ const groupNotes=Object.freeze({
 // How far public pages support a mapping. It is about documentation, never about a tested result.
 export const confidenceLabels=Object.freeze({documented:'Documented concept',partial:'Partly documented',open:'Open question'});
 function confidenceOf({signal,operator,value}){
+ // A built-in category has no parameter to send or leave out, so it needs its own test.
+ if(operator==='not_equals'&&signal==='visitorType')return ['open','Adobe lists New Visitor and Returning Visitor. The review of that page did not settle whether either one can be excluded.','Ask an Adobe Target practitioner whether this exclusion can be built. If it can, visit twice in a clean test browser and compare how Target classifies each visit. Write down every case that stays open or cannot be reproduced.'];
+ if(operator==='not_equals'&&signal==='deviceType')return ['open',(value==='desktop'?'The Mobile page lists no desktop option.':'Adobe lists Is Mobile Device, Is Mobile Phone and Is Tablet.')+' The review of that page did not settle whether a device type can be excluded.','Ask an Adobe Target practitioner whether this exclusion can be built. If it can, compare how Target classifies a phone, a tablet and a computer. Write down every case that stays open or cannot be reproduced.'];
  if(operator==='not_equals')return ['open','Adobe lists “Does not equal” for custom parameters. The pages do not say what happens when the value is absent.','Send the value, a different value and no value. Record all three results.'];
  if(signal==='visitorType')return ['documented','Adobe lists New Visitor and Returning Visitor. The page does not define them or give a time window.','Visit twice in a clean test browser, and record when Target starts to treat the visitor as returning.'];
  if(signal==='deviceType')return value==='desktop'
@@ -50,7 +53,7 @@ export function reviewMapping(value){
     status:node.operator==='not_equals'?'requires-site-contract':row.status,
     confidence,known,settle,note:row.note
       +(node.signal==='deviceType'&&node.value==='desktop'?' The reviewed Mobile category page lists no desktop option; do not infer desktop from “not mobile”.':'')
-      +(node.operator==='not_equals'?' Do not map negation until the behavior of absent values is tested.':'')});
+      +(node.operator!=='not_equals'?'':custom?' Do not map negation until the behavior of absent values is tested.':' Do not map negation until a practitioner confirms that this exclusion can be built.')});
  }
  visit(draft.tree,[]);
  const confidence=Object.fromEntries(Object.keys(confidenceLabels).map(level=>[level,conditions.filter(c=>c.confidence===level).length]));
