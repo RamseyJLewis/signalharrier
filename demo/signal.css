@@ -57,6 +57,19 @@ pre{max-height:360px;margin:var(--space-3) 0 0;padding:var(--space-4);overflow:a
 
 dialog{max-width:min(480px,calc(100vw - 32px));padding:var(--space-5);border:1px solid var(--control-line-dark);border-radius:var(--radius-control)}
 dialog::backdrop{background:var(--housing-900);opacity:.85}
+/* A short fade and 8px rise, quicker on the way out. Browsers that can't animate a dialog open and close it at once. */
+@media (prefers-reduced-motion:no-preference){
+ dialog,dialog::backdrop{opacity:0;transition:opacity .12s ease-out,transform .12s ease-out,overlay .12s allow-discrete,display .12s allow-discrete}
+ dialog{transform:translateY(4px);pointer-events:none}
+ dialog[open]{opacity:1;transform:none;pointer-events:auto;transition-duration:.2s}
+ dialog[open]::backdrop{opacity:.85;transition-duration:.2s}
+ @starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:translateY(8px)}}
+}
+/* Glass is only for surfaces that float over the page, never for results, tables or forms. Without support, or when a visitor asks for less transparency or more contrast, the solid dialog above stays. */
+@media screen and (forced-colors:none){@media not (prefers-reduced-transparency:reduce){@media not (prefers-contrast:more){@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) and (color:color-mix(in srgb,red,blue)){
+ dialog.hx-housing{background:color-mix(in srgb,var(--housing-900) 82%,transparent);border-color:color-mix(in srgb,var(--control-line-dark) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ dialog[open]::backdrop{opacity:.68}
+}}}}
 dialog p{margin-top:var(--space-3)!important;overflow-wrap:anywhere}dialog .actions{margin-top:var(--space-5)}
 
 /* The user guide, and the line that names a review copy */

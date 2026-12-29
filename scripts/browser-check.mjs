@@ -66,9 +66,11 @@ await runBrowserChecks(async b=>{
  await b.click('#loadExample');await b.click('#loadExample');assert.equal(await warns(),true);
  await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');
  const name=()=>b.evaluate('return document.querySelector("#name").value'),asked=()=>b.evaluate('return document.querySelector("#discard").open');
+ // Colors are read once the question has finished fading in. A wait that never ends fails here.
+ const settled=async()=>{for(let i=0;i<40;i++){if(await b.evaluate('return document.querySelector("#discard").getAnimations().length===0&&getComputedStyle(document.querySelector("#discard")).opacity==="1"'))return true;await new Promise(done=>setTimeout(done,50));}return false;};
  // Review of PR 14: edit A, load B, edit B, load C. A must survive unless the user agrees.
  await b.click('#undo');await b.set('#name','Edited example');await b.focus('#loadExample');await b.keyboard('\uE007');
- assert.equal(await asked(),true);assert.match(await b.read('#discardText'),/“Edited after loading”.*for good/);assert.equal(await b.active(),'discardKeep');await b.accessible('discard question');await b.screenshot('audience-discard');
+ assert.equal(await asked(),true);assert.match(await b.read('#discardText'),/“Edited after loading”.*for good/);assert.equal(await b.active(),'discardKeep');assert.equal(await settled(),true);await b.accessible('discard question');await b.screenshot('audience-discard');
  // Tab reaches both answers and never the page behind. Escape returns to the button used.
  const inside=()=>b.evaluate('const e=document.activeElement;return e===document.body||e.closest("#discard")!==null');
  await b.keyboard('\uE004');assert.equal(await b.active(),'discardGo');for(let i=0;i<4;i++){await b.keyboard('\uE004');assert.equal(await inside(),true);}
