@@ -85,6 +85,31 @@ export function describeDraft(value){
     ...node.children.flatMap((child,i)=>visit(child,[...path,i+1],depth+1))];
  return visit(parseDraft(value).tree,[],0);
 }
+// One sentence for the whole rule. Grouping words keep mixed AND and OR unambiguous. A rule that
+// would need brackets to stay clear is not squeezed into a sentence: the outline states it in full.
+// A missing value stays unknown, so “is not” becomes “has a value other than”.
+const plain=node=>node.kind==='group'&&node.children.length===1?plain(node.children[0]):node.kind==='group'?{...node,children:node.children.map(plain)}:node;
+const spoken=node=>node.signal==='cartItems'?'cart items are '+(verbs[node.operator].slice(3)+' '+node.value).trim():signalNames[node.signal].toLowerCase()+' '+(node.operator==='not_equals'?'has a value other than':verbs[node.operator])+' '+node.value;
+const joined=(parts,word)=>parts.length<3?parts.join(' '+word+' '):parts.slice(0,-1).join(', ')+' '+word+' '+parts.at(-1);
+export function answerDraft(value){
+ const draft=parseDraft(value),whole=analyzeDraft(draft).findings.find(f=>f.path==='root');
+ if(whole)return whole.message;
+ const root=plain(draft.tree),lead='This audience matches when ';
+ if(root.kind==='condition')return lead+spoken(root)+'.';
+ const groups=root.children.filter(child=>child.kind==='group'),mixed=groups.length>0;
+ if(leaves(root).length>5||groups.some(group=>group.logic===root.logic||group.children.some(child=>child.kind==='group'))||(root.children.length>2&&groups.some(group=>group.children.length>2))){
+  const n=root.children.length;
+  return lead+(root.logic==='AND'?(n===2?'both parts':'all '+n+' parts')+' of the rule below are true.':'at least one of the '+n+' parts of the rule below is true.');
+ }
+ const part=node=>{
+  if(node.kind==='condition')return spoken(node);
+  const items=node.children.map(spoken);
+  return items.length===2?(node.logic==='AND'?'both ':'either ')+joined(items,node.logic==='AND'?'and':'or'):(node.logic==='AND'?'all of these are true: ':'at least one of these is true: ')+joined(items,node.logic==='AND'?'and':'or');
+ };
+ // A group with a list goes last, so nothing after it can be read as part of the list.
+ const ordered=[...root.children].sort((a,b)=>(a.children?.length>2)-(b.children?.length>2)),word=root.logic==='AND'?'and':'or',parts=ordered.map(part);
+ return lead+(mixed&&parts.length>2?parts.slice(0,-1).join(', ')+', '+word+' '+parts.at(-1):joined(parts,word))+'.';
+}
 // For match and no-match, these conditions alone are enough to produce the outcome.
 // For unknown they are only the open questions: other values may still decide it.
 export function decidingConditions(trace){

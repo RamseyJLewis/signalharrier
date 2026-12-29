@@ -46,3 +46,32 @@ The independent review re-read the public pages above through a web reader that 
 | Adobe's audience FAQ says equals compares numerically when both sides parse as numbers (for example “045” and “45”). | The neutral engine rejects numeric strings and only compares integers. Send an integer without padding in any future contract. The FAQ table has one surprising row (“1.230” equals “1”), so test numeric behavior in a tenant. |
 
 No public schema for a nested audience `targetRule` was confirmed. The legacy `V-1.js` and `V-2` scripts build a JSON shape whose field names were not found in the reviewed public documentation, with a fixed top-level AND plus a per-condition combiner whose precedence is undefined. Treat that output as **unverified and unsafe to upload**.
+
+## Advisory v4: what is known, what is open, and what is never exported
+
+The public pages above were read again on December 27, 2026, through a web reader that returns stored copies (three dated November 20 to December 21, 2026; two undated). No tenant was used.
+
+Each condition now carries one of three labels. They describe public documentation, not a test result, and there is no score.
+
+| Label | Used for | Why |
+|---|---|---|
+| Documented concept | Visitor type, equals | Adobe lists New Visitor and Returning Visitor, but the page gives no definition or time window. |
+| Partly documented | Phone and tablet, page type and locale equals, cart item comparisons | The option or evaluator is listed, but overlap, capital letters or number handling is not described on that page. Adobe also says Target misidentifies Safari on Mac and iPad from version 14.0.2. |
+| Open question | Every "does not equal", and desktop | For custom parameters, nothing says what a missing value does under negation. For visitor type and device type, the review did not settle whether an exclusion can be built. No desktop option is listed. |
+
+The worksheet gives one test per open point. A practitioner runs it in an authorized test account. For "does not equal" on a custom parameter, the test sends the value, a different value and no value. Visitor type and device type are built-in categories with no parameter to leave out, so there the practitioner first confirms whether the exclusion can be built, then compares the classifications that can be reproduced and writes down what stays open.
+
+### What SignalHarrier does not export, and why
+
+| Not exported | Reason | What the worksheet offers instead |
+|---|---|---|
+| An Adobe audience file or API request | No public schema for a nested audience rule was confirmed | The rule in plain language, to build by hand |
+| Nested AND/OR groups as Target containers | Adobe says operators at one level must match. The effect of nesting was not tested | A warning per group, and test visitors that reveal a swapped AND or OR |
+| OR across different signals | The category page says it needs an expression target. The audience builder page describes an AND/OR choice between containers | A warning, and a question for the practitioner |
+| A range on one parameter | Several values in one category are alternatives, so a range can turn into "any number" | A warning, and the mistake "entered as alternatives" with the visitors that reveal it |
+| The "unknown" result | Target has no documented equivalent | Missing-signal cases, recorded by hand |
+| Site parameter names inside the neutral draft | They stay in a separate file that a person typed | The names appear in the worksheet only |
+
+### Limits of the build mistake list
+
+The list compares the rule with changed copies on every listed value combination. It covers one mistake at a time: a swapped AND or OR, a part left out, a wrong comparison or value, and conditions on one signal entered as alternatives. It does not cover two mistakes at once, values outside the list, delivery timing or Target's own behavior. Passing every test visitor is evidence about those mistakes only, not proof of a correct audience.

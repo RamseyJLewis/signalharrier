@@ -9,8 +9,9 @@ console.warn = warn;
 
 const POINTS_PER_MM = 72 / 25.4, FILLS = new Set([OPS.fill, OPS.eoFill, OPS.stroke, OPS.closeStroke, OPS.fillStroke, OPS.eoFillStroke]);
 export const PAPER = { A4: [210, 297], Letter: [215.9, 279.4] };
-// Letters and digits only: some fonts leave punctuation out of the text a PDF can give back.
-const squash = text => text.normalize('NFKC').replace(/[^\p{L}\p{N}]/gu, '');
+// Letters and digits only: some fonts leave punctuation out of the text a PDF can give back, or turn
+// curly quotes into look-alike modifier letters.
+const squash = text => text.normalize('NFKC').replace(/[^\p{L}\p{N}]|\p{Lm}/gu, '');
 const multiply = ([a, b, c, d, e, f], [g, h, i, j, k, l]) => [a * g + c * h, b * g + d * h, a * i + c * j, b * i + d * j, a * k + c * l + e, b * k + d * l + f];
 
 // Every painted shape as a box in page points.

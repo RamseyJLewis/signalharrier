@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import {runBrowserChecks} from './browser-harness.mjs';
 import {PAPER,checkPrintedWorksheet} from './pdf-check.mjs';
 await runBrowserChecks(async b=>{
- assert.ok(await b.evaluate('return document.images.length > 0 && [...document.images].every(i=>i.complete && i.naturalWidth>0 && i.getAttribute("alt")==="")'));
+ assert.ok(await b.evaluate('return document.fonts.ready.then(()=>["400","500","600"].every(w=>document.fonts.check(w+" 16px Barlow")&&[...document.fonts].some(f=>f.family.includes("Barlow")&&f.weight===w&&f.status==="loaded")))'));
  assert.ok(await b.evaluate('return document.querySelector("link[rel=icon]")?.getAttribute("href")?.endsWith(".png") === true'));
  assert.equal(await b.evaluate('return getComputedStyle(document.body).backgroundColor'),'rgb(16, 24, 32)');
- assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).backgroundColor'),'rgb(169, 215, 191)');
- assert.equal(await b.evaluate('return getComputedStyle(document.querySelector(".primary")).color'),'rgb(16, 24, 32)');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#preview")).backgroundColor'),'rgb(237, 241, 242)');
+ assert.equal(await b.evaluate('return getComputedStyle(document.querySelector("#preview")).color'),'rgb(16, 24, 32)');
  assert.equal(await b.disabled('#export'),true);
- assert.equal(await b.count('#capabilities li'),12);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
+ assert.equal(await b.count('#capabilities li'),13);assert.match(await b.read('#capabilities'),/Adobe Target export or uploadNot built/);
  await b.accessible('start, desktop');
  // The browser asks before closing only while typed work exists nowhere else.
  const warns=()=>b.evaluate('const e=new Event("beforeunload",{cancelable:true});dispatchEvent(e);return e.defaultPrevented;');
@@ -16,7 +16,7 @@ await runBrowserChecks(async b=>{
  await b.set('#name','Synthetic <img src=x>');
  await b.set('#signal-2','visitorType');await b.set('#value-2','returning');
  await b.focus('#preview');await b.keyboard('\uE007');
- assert.match(await b.read('#eligibility'),/returningDesktop: match/);assert.match(await b.read('#eligibility'),/incomplete: unknown/);assert.match(await b.read('#trace'),/Visitor type equals returning — unknown \(observed: absent\)/);
+ assert.match(await b.read('#eligibility'),/Returning visitor on desktop, on a product page: match/);assert.match(await b.read('#eligibility'),/other details missing: unknown/);assert.match(await b.read('#trace'),/Visitor type equals returning — unknown \(observed: absent\)/);
  assert.equal(await b.disabled('#export'),false);
  assert.match(await b.read('#visitorResult'),/^Unknown\. Not decided yet\. Still unknown/);
  assert.equal(await warns(),true);
@@ -28,7 +28,9 @@ await runBrowserChecks(async b=>{
  await b.set('#logic-3','OR');await b.set('#signal-4','cartItems');await b.set('#operator-4','at_least');await b.set('#value-4',2);
  await b.click('#preview');assert.equal(await b.disabled('#export'),false);
  const draft=JSON.parse(await b.download('#export','signalharrier-draft.json'));
- assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);await b.click('#traceSummary');assert.equal(await b.evaluate('return document.querySelector("#traceSummary").parentElement.open'),true);await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
+ assert.equal(draft.schema,'harrier-audience-draft/2');assert.equal(draft.vendorCompatibility,'unverified');assert.equal(draft.tree.children[1].logic,'OR');assert.equal(draft.tree.children[1].children[0].value,2);assert.equal(await b.count('#output img'),0);assert.match(await b.read('#mapping'),/Custom parameter/);assert.match(await b.read('#trace'),/2\.1 · Synthetic cart items/);assert.equal(await b.evaluate('return document.querySelector("#technical").open'),false);await b.click('#technical summary');assert.equal(await b.evaluate('return document.querySelector("#technical").open'),true);
+ // The answer and the rule in words come before the draft's code.
+ assert.match(await b.read('#answer'),/^This audience (matches when|can never match)/);assert.ok(await b.evaluate('const order=["#answer","#outline","#worksheetPage","#output"].map(s=>document.querySelector(s));return order.every((e,i)=>!i||Boolean(order[i-1].compareDocumentPosition(e)&Node.DOCUMENT_POSITION_FOLLOWING))'));await b.screenshot('audience-desktop');await b.evaluate('document.querySelector("#traceSummary").scrollIntoView({block:"center"})');await b.screenshot('audience-detail');
  // A download may fail unseen, so it stays unsaved until the user confirms the file.
  // The confirmation belongs to the exported version: it goes away on an edit and comes back.
  assert.equal(await b.hidden('#confirmDraft'),false);await b.set('#value-4',3);assert.equal(await b.hidden('#confirmDraft'),true);await b.set('#value-4',2);assert.equal(await b.hidden('#confirmDraft'),false);await b.click('#preview');
@@ -64,9 +66,11 @@ await runBrowserChecks(async b=>{
  await b.click('#loadExample');await b.click('#loadExample');assert.equal(await warns(),true);
  await b.click('#undo');assert.equal(await b.evaluate('return document.querySelector("#name").value'),'Edited after loading');
  const name=()=>b.evaluate('return document.querySelector("#name").value'),asked=()=>b.evaluate('return document.querySelector("#discard").open');
+ // Colors are read once the question has finished fading in. A wait that never ends fails here.
+ const settled=async()=>{for(let i=0;i<40;i++){if(await b.evaluate('return document.querySelector("#discard").getAnimations().length===0&&getComputedStyle(document.querySelector("#discard")).opacity==="1"'))return true;await new Promise(done=>setTimeout(done,50));}return false;};
  // Review of PR 14: edit A, load B, edit B, load C. A must survive unless the user agrees.
  await b.click('#undo');await b.set('#name','Edited example');await b.focus('#loadExample');await b.keyboard('\uE007');
- assert.equal(await asked(),true);assert.match(await b.read('#discardText'),/“Edited after loading”.*for good/);assert.equal(await b.active(),'discardKeep');await b.accessible('discard question');await b.screenshot('audience-discard');
+ assert.equal(await asked(),true);assert.match(await b.read('#discardText'),/“Edited after loading”.*for good/);assert.equal(await b.active(),'discardKeep');assert.equal(await settled(),true);await b.accessible('discard question');await b.screenshot('audience-discard');
  // Tab reaches both answers and never the page behind. Escape returns to the button used.
  const inside=()=>b.evaluate('const e=document.activeElement;return e===document.body||e.closest("#discard")!==null');
  await b.keyboard('\uE004');assert.equal(await b.active(),'discardGo');for(let i=0;i<4;i++){await b.keyboard('\uE004');assert.equal(await inside(),true);}
@@ -155,10 +159,10 @@ await runBrowserChecks(async b=>{
  await b.download('#saveTerms','signalharrier-site-names.json');await b.click('#confirmTerms');assert.equal(await warns(),false);
  await b.openDownload('signalharrier-worksheet.html');
  const tables=await b.evaluate('return [...document.querySelectorAll("table")].map(t=>[...t.rows].map(r=>[...r.cells].map(c=>c.textContent)))');
- assert.deepEqual(tables.map(t=>[t.length,t[0].length]),[[7,7],[8,9],[6,8]]);
+ assert.deepEqual(tables.map(t=>[t.length,t[0].length]),[[7,7],[6,4],[9,9],[19,2],[6,8]]);
  // Every table offers its column names, and every checklist box says what it is for.
  const heard=await b.spoken();assert.deepEqual(heard.filter(n=>n.role==='columnheader').map(n=>n.name),tables.flatMap(t=>t[0]));
- const boxes=heard.filter(n=>n.role==='checkbox');assert.ok(boxes.length>5);assert.ok(boxes.every(n=>n.name.length>20));assert.equal(heard.filter(n=>n.role==='table').length,3);
+ const boxes=heard.filter(n=>n.role==='checkbox');assert.ok(boxes.length>5);assert.ok(boxes.every(n=>n.name.length>20));assert.equal(heard.filter(n=>n.role==='table').length,5);
  for(const paper of ['A4','Letter'])for(const landscape of [true,false]){
   // Chrome follows the page's landscape setting, so clear it to print like a browser that does not.
   if(!landscape)await b.evaluate('const s=document.createElement("style");s.id="portrait";s.textContent="@page{size:auto}";document.head.append(s)');

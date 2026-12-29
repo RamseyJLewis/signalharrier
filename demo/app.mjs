@@ -1,5 +1,5 @@
-import {reviewMapping} from './mapping-review.mjs';
-import {analyzeDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
+import {confidenceLabels,reviewMapping} from './mapping-review.mjs';
+import {analyzeDraft,answerDraft,describeDraft,summarizeOutcome} from './audience-analysis.mjs';
 import {capabilities,statusLabels} from './capabilities.mjs';
 import {MAX_DRAFT_BYTES,examples,readSavedFile} from './drafts.mjs';
 import {buildWorksheet,buildWorksheetPage,reviewWorksheet} from './worksheet.mjs';
@@ -9,7 +9,9 @@ import {PARAMETER_LENGTH} from './parameter-names.mjs';
 import {catalog,signalNames,operatorNames,createDraft,explainDraft,fixtures,LIMITS} from './core.mjs';
 const $=id=>document.getElementById(id);
 let draft=null,next=0;
-const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=$('worksheetPage').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('output').textContent='Validate after editing.';$('status').textContent='';$('exportStatus').textContent='';for(const notice of $('rules').querySelectorAll('.group-limit'))notice.textContent='';$('eligibility').textContent='';$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');$('nameError').textContent='';offerConfirmation();};
+const sampleNames={returningDesktop:'Returning visitor on desktop, on a product page',mobileNew:'New visitor on mobile, on the homepage',incomplete:'Visitor on mobile, at checkout, other details missing'};
+const outcomes={match:'Match','no-match':'No match',unknown:'Unknown'};
+const invalidate=()=>{relabel();draft=null;$('export').disabled=true;$('worksheet').disabled=$('worksheetPage').disabled=true;$('termsStatus').textContent='';$('testVisitors').textContent='';$('answer').textContent='Select Validate & preview to see what your rule means.';$('output').textContent='Validate after editing.';$('status').textContent='';$('exportStatus').textContent='';for(const notice of $('rules').querySelectorAll('.group-limit'))notice.textContent='';$('eligibility').replaceChildren();$('trace').textContent='';$('mapping').textContent='';$('outline').replaceChildren();$('checks').replaceChildren();$('coverage').textContent='';tryVisitor();$('name').removeAttribute('aria-invalid');$('nameError').textContent='';offerConfirmation();};
 // Number visible rules by the same paths that explanations and checks use.
 function relabel(){
  const root=$('rules').firstElementChild;if(!root)return;
@@ -26,10 +28,10 @@ function relabel(){
 function items(target,entries){target.replaceChildren(...entries.map(({text,className='',depth=0})=>{const li=document.createElement('li');li.textContent=text;li.className=className+(depth?' depth-'+depth:'');return li;}));}
 // Keep keyboard users in place when the control they used disappears.
 function removeAndFocus(el){const parent=el.parentElement,near=el.nextElementSibling??el.previousElementSibling;el.remove();invalidate();(near?.querySelector('select')??parent.parentElement.querySelector(':scope > .actions button')).focus();}
-function field(label,id,entries){const box=document.createElement('div'),l=document.createElement('label'),s=document.createElement('select');l.htmlFor=id;l.textContent=label;s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;s.append(o);}box.append(l,s);return {box,s};}
+function field(label,id,entries){const box=document.createElement('div');box.className='hx-field';const l=document.createElement('label'),s=document.createElement('select');l.htmlFor=id;l.textContent=label;s.id=id;for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;s.append(o);}box.append(l,s);return {box,s};}
 function setOptions(select,entries){select.replaceChildren();for(const [value,text] of entries){const o=document.createElement('option');o.value=String(value);o.textContent=text;select.append(o);}}
 function count(kind){return $('rules').querySelectorAll('[data-kind="'+kind+'"]').length;}
-function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind;b.addEventListener('click',action);return b;}
+function button(label,action,kind=''){const b=document.createElement('button');b.type='button';b.textContent=label;b.className=kind==='danger'?'hx-text-btn danger':'hx-btn';b.addEventListener('click',action);return b;}
 // The limits apply when someone adds a rule. Rules passed as `node` were already within them:
 // they come from a checked draft or from this page, and undo must rebuild every one.
 function condition(container,node=null){
@@ -51,10 +53,10 @@ function group(container,depth,node=null){
  const legend=document.createElement('legend');
  const logic=field('Match logic','logic-'+id,[['AND','All conditions (AND)'],['OR','Any condition (OR)']]);
  logic.s.addEventListener('change',invalidate);
- const children=document.createElement('div');children.className='stack group-children';
- const actions=document.createElement('div');actions.className='actions';
+ const children=document.createElement('div');children.className='group-children';
+ const actions=document.createElement('div');actions.className='actions hx-buttons';
  // A new rule takes focus. It appears before the button, where a keyboard would have to go back for it.
- const limit=document.createElement('p');limit.className='status group-limit';limit.setAttribute('role','status');
+ const limit=document.createElement('p');limit.className='hx-message group-limit';limit.setAttribute('role','status');
  const add=build=>()=>{const before=children.childElementCount,message=build();if(children.childElementCount>before)children.lastElementChild.querySelector('select').focus();else limit.textContent=message??'';};
  actions.append(button('Add condition',add(()=>condition(children))));
  if(depth<LIMITS.depth)actions.append(button('Add group',add(()=>group(children,depth+1))));
@@ -70,7 +72,7 @@ function group(container,depth,node=null){
 let terms=null;
 const termInputs=termSignals.map(signal=>{
  const box=document.createElement('fieldset'),legend=document.createElement('legend');box.className='rule-group';legend.textContent=signalNames[signal];box.append(legend);
- const input=(label,id,max)=>{const wrap=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');l.htmlFor=i.id=id;l.textContent=label;i.maxLength=max;i.autocomplete='off';i.spellcheck=false;i.addEventListener('input',invalidate);wrap.append(l,i);box.append(wrap);return i;};
+ const input=(label,id,max)=>{const wrap=document.createElement('div'),l=document.createElement('label'),i=document.createElement('input');wrap.className='hx-field';l.htmlFor=i.id=id;l.textContent=label;i.maxLength=max;i.autocomplete='off';i.spellcheck=false;i.addEventListener('input',invalidate);wrap.append(l,i);box.append(wrap);return i;};
  const parameter=input('Parameter name','term-'+signal,PARAMETER_LENGTH);
  const values=catalog[signal].type==='integer'?[]:catalog[signal].values.map(value=>[value,input('Your value for “'+value+'”','term-'+signal+'-'+value,VALUE_LENGTH)]);
  $('terms').append(box);return {signal,parameter,values};
@@ -161,7 +163,7 @@ function tryVisitor(){
  if(!draft){$('visitorResult').textContent='Validate the audience first, then choose values here.';return;}
  const visitor=Object.fromEntries(visitorInputs.map(({signal,read})=>[signal,read()]).filter(([,value])=>value!==undefined));
  const {outcome,tree}=explainDraft(draft,visitor);
- $('visitorResult').textContent={match:'Match. ','no-match':'No match. ',unknown:'Unknown. '}[outcome]+summarizeOutcome(tree);
+ $('visitorResult').textContent=outcomes[outcome]+'. '+summarizeOutcome(tree);
 }
 // A message helps only where someone can see it, also when the button is at the screen's edge.
 const show=(id,message)=>{$(id).textContent=message;$(id).scrollIntoView({block:'nearest'});};
@@ -170,22 +172,26 @@ $('preview').addEventListener('click',()=>{
  try{terms=readTerms();}catch(e){invalidate();$('termsPanel').open=true;$('termsStatus').textContent=e.message;show('status','Site names need attention. '+e.message);return;}
  try{
  draft=createDraft($('name').value,$('rules').firstElementChild.readNode());
- $('output').textContent=JSON.stringify(draft,null,2);show('status','Validated neutral audience draft; no Adobe compatibility claim.');$('export').disabled=false;$('worksheet').disabled=$('worksheetPage').disabled=false;
+ $('output').textContent=JSON.stringify(draft,null,2);$('export').disabled=false;$('worksheet').disabled=$('worksheetPage').disabled=false;
  const evaluations=Object.entries(fixtures).map(([name,v])=>[name,explainDraft(draft,v)]);
- $('eligibility').textContent=evaluations.map(([name,result])=>name+': '+result.outcome+'\n  '+summarizeOutcome(result.tree)).join('\n');
+ $('eligibility').replaceChildren(...evaluations.map(([name,result])=>{
+  const li=document.createElement('li'),who=document.createElement('strong'),why=document.createElement('p');
+  who.textContent=sampleNames[name]+': '+outcomes[result.outcome].toLowerCase();why.textContent=summarizeOutcome(result.tree);li.append(who,why);return li;
+ }));
  items($('outline'),describeDraft(draft).map(({path,depth,text})=>({text:(path==='root'?'':path+' · ')+text,depth})));
  tryVisitor();
  const {plan,blockers}=reviewWorksheet(draft,terms);
- $('testVisitors').textContent=blockers.length?'The worksheet cannot be signed off yet. '+blockers.map(b=>b.replace(' Fix the problems in section 2.',' See Audience checks.').replace(' Enter the ones listed in section 3.',' Add them under “Your site’s names”.')).join(' '):plan.visitors.length+' test visitors cover every condition. The worksheet lists them with a build checklist.';
+ $('testVisitors').textContent=blockers.length?'The worksheet cannot be signed off yet. '+blockers.map(b=>b.replace(' Fix the problems in section 2.',' See Audience checks.').replace(' Enter the ones listed in section 3.',' Add them under “Your site’s names”.')).join(' '):plan.visitors.length+' test visitors cover every condition and reveal '+plan.mistakes.length+' possible build mistakes. The worksheet lists them with a build checklist.';
  const analysis=analyzeDraft(draft);
  items($('checks'),analysis.findings.length?analysis.findings.map(f=>({text:(f.severity==='problem'?'Problem: ':'Warning: ')+f.message,className:f.severity})):[{text:'No contradictions or redundant rules found.'}]);
  $('coverage').textContent='Matches '+analysis.coverage.matched+' of '+analysis.coverage.total+' synthetic value combinations. This is not an audience size or traffic estimate. '+analysis.domain;
- if(analysis.findings.some(f=>f.severity==='problem'))show('status','Draft is valid, but part of it can never match. See Audience checks.');
+ const broken=analysis.findings.some(f=>f.severity==='problem'&&f.path!=='root'),answer=answerDraft(draft)+(broken?' Part of it can never match. See Audience checks.':'');
+ $('answer').textContent=answer;show('status','Validated. '+answer);
  const lines=(node,indent='')=>node.kind==='group'
    ?[indent+node.path+' · '+node.logic+' · '+node.outcome+' — '+node.reason,...node.children.flatMap(child=>lines(child,indent+'  '))]
    :[indent+node.path+' · '+signalNames[node.signal]+' '+operatorNames[node.operator].toLowerCase()+' '+node.expected+' — '+node.outcome+' (observed: '+(node.observed??'absent')+'). '+node.reason];
  $('trace').textContent=evaluations.map(([name,result])=>[name,...lines(result.tree)].join('\n')).join('\n\n');
- const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
+ const review=reviewMapping(draft);$('mapping').textContent=review.conditions.map(c=>c.path+' · '+c.signal+' → '+c.category+(c.candidateEvaluator?' · candidate evaluator “'+c.candidateEvaluator+'”':'')+' ('+c.status+')\n'+c.note+'\n'+confidenceLabels[c.confidence]+'. '+c.known+' To settle it: '+c.settle).join('\n\n')+'\n\n'+review.grouping+(review.groupRisks.length?'\n\n'+review.groupRisks.map(r=>r.path+' · '+r.signal+' — '+r.note).join('\n\n'):'');
  }catch(e){invalidate();if(/audience name/.test(e.message)){$('nameError').textContent=e.message;$('name').setAttribute('aria-invalid','true');$('name').focus({preventScroll:true});$('name').parentElement.scrollIntoView({block:'nearest'});}else show('status',e.message);}});
 function download(text,type,filename){const url=URL.createObjectURL(new Blob([text],{type}));const a=document.createElement('a');a.href=url;a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);}
 $('export').addEventListener('click',()=>{if(!draft)return;download(JSON.stringify(draft,null,2),'application/json','signalharrier-draft.json');work.prepare('rules',snapshot());offerConfirmation();$('exportStatus').textContent='Draft JSON export prepared. Check your downloads, then confirm that you have it. Until then it counts as unsaved.';});

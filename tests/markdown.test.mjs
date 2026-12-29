@@ -38,5 +38,7 @@ test('the page says the same as the Markdown worksheet',()=>{
 });
 test('the packaged guide is the reviewed user guide',async()=>{
  const guide=await buildGuide();
- assert.match(guide,/<title>SignalHarrier user guide \| Harrier CX<\/title>/);assert.match(guide,/id="review-tasks-for-testers"/);assert.doesNotMatch(guide,/<script|https?:/);
+ assert.match(guide,/<title>SignalHarrier user guide \| Harrier CX<\/title>/);assert.match(guide,/id="review-tasks-for-testers"/);assert.doesNotMatch(guide,/<script/);
+ // Only the header leads elsewhere, and only to the other products and the suite's guide.
+ assert.doesNotMatch(guide.replace(/<header>[\s\S]*?<\/header>/,''),/https?:/);assert.deepEqual(guide.match(/https?:[^"]+/g),['https://harriercx.com/','https://harriercx.com/tagharrier.html','https://lift.harriercx.com/','https://stat.harriercx.com/','https://harriercx.com/getting-started.html']);
 });

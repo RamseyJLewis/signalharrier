@@ -23,11 +23,11 @@ async function check(browser) {
     };
     await open(); const packaged = await results(), worksheet = await download('#worksheetPage', 'signalharrier-worksheet.html');
     await local('index.html'); await wait(() => run('return !!document.querySelector("#rules .rule")'), 'the review copy to start');
-    assert.match(await text('.bar'), /Review copy 0000000/);
+    assert.match(await text('.hx-preview'), /Review copy 0000000/);
     assert.ok(packaged.length >= 6); assert.deepEqual(await results(), packaged);
     assert.equal(await download('#worksheetPage', 'signalharrier-worksheet.html'), worksheet);
     assert.deepEqual(await run('return performance.getEntriesByType("resource").map(r => r.name).filter(n => !/^(data|blob):/.test(n))'), []);
-    assert.ok(await run('return [...document.images].every(i => i.complete && i.naturalWidth > 0)')); assert.equal(await run('return getComputedStyle(document.body).backgroundColor'), 'rgb(16, 24, 32)');
+    assert.ok(await run('return document.fonts.size >= 4 && ["400", "500", "600"].every(w => [...document.fonts].some(f => f.family.includes("Barlow") && f.weight === w && f.status === "loaded"))')); assert.equal(await run('return getComputedStyle(document.body).backgroundColor'), 'rgb(16, 24, 32)');
     // Each page shows which commit it came from, also when it is opened alone.
     for (const name of ['START-HERE.html', 'index.html', 'guide.html', 'practitioner-worksheet.html']) {
       await local(name); assert.equal(await run('const p = document.querySelectorAll(".review-copy"); return p.length === 1 && p[0].checkVisibility() ? p[0].innerText : null'), `Review copy of commit ${commit}. Synthetic data only. Works offline. Not a release.`, name);

@@ -51,7 +51,7 @@ export function validateTree(root){
 }
 // Control, line-separator, bidirectional-override, byte-order and unpaired surrogate
 // characters can disguise an exported name. Joiners used by real scripts stay allowed.
-const UNSAFE_NAME=/[\p{Cc}\p{Cs}\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
+const UNSAFE_NAME=/[\p{Cc}\p{Cs}\u061c\u200e\u200f\u2028-\u202e\u2066-\u2069\ufeff]/u;
 export function createDraft(name,tree){
  const clean=typeof name==='string'?name.trim():'';
  if(!clean||clean.length>100||UNSAFE_NAME.test(clean))throw Error('Enter an audience name (1–100 characters, no control or text-direction characters).');

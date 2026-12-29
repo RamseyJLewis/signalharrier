@@ -1,0 +1,99 @@
+/* SignalHarrier only. Shared parts come from instrument.css and tool.css. */
+.build,.start{display:grid;gap:var(--space-5)}
+.build{margin-top:var(--space-5)}
+.build>*,.start>*{min-width:0}
+.start{gap:var(--space-4);padding-bottom:var(--space-5);border-bottom:1px solid var(--line-dark)}
+.load{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--space-3);align-items:end}
+.actions:not(:has(>:not([hidden]))){display:none}
+#name[aria-invalid=true]{border:2px solid var(--fail-dark)}
+#preview{scroll-margin-block:var(--space-5)}
+
+/* The rule being built. A line on the left marks what belongs to a group. */
+.rule-group{min-width:0;margin:0;padding:0 0 0 var(--space-4);border:0;border-left:2px solid var(--control-line-dark);display:grid;gap:var(--space-4)}
+.rule-group legend{padding:0;font:600 17px/24px var(--font-sans);margin-bottom:var(--space-3)}
+.group-children{display:grid;gap:var(--space-4)}.group-children:empty{display:none}
+.rule{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-3);padding-bottom:var(--space-3);border-bottom:1px solid var(--line-dark)}
+.rule>:first-child{grid-column:1/-1}
+.rule>.danger{justify-self:start;margin:-4px 0 -4px -8px}
+.danger{color:var(--fail-dark)}.hx-text-btn{min-height:44px}
+/* The number the answer uses for this condition. A screen reader already gets it as the group's name. */
+.rule::before{content:attr(aria-label) / "";grid-column:1/-1;font-weight:500;font-size:15px;line-height:20px;color:var(--surface-quiet)}
+#termsPanel summary{min-height:44px;padding:9px 0;font-weight:500;cursor:pointer}
+#termsPanel>*+*{margin-top:var(--space-4)}
+#terms{display:grid;gap:var(--space-5)}
+
+/* The reading */
+.hx-reading>header h2{font:inherit;color:inherit}
+.hx-answer p#answer{margin:0;font:600 32px/37px var(--font-sans);letter-spacing:-.01em;max-width:22em;text-wrap:pretty}
+.hx-result:has(#outline:empty) #answer{font:500 19px/27px var(--font-sans);letter-spacing:0;color:var(--ink-muted)}
+.hx-result:has(#outline:empty) .hx-pointer,.found:has(>ul:empty){display:none}
+.hx-reading h4{margin:0;font:600 17px/24px var(--font-sans)}
+.hx-part>div>*{width:100%}
+.found,.try{display:grid;gap:var(--space-2)}.hx-part>div:has(>.found){gap:var(--space-5)}
+#outline,#checks,#eligibility{list-style:none;max-width:none}
+#outline li{padding:3px 0 3px 14px;border-left:2px solid var(--line-light)}
+#outline li:first-child{padding-left:0;border-left:0}
+#outline .depth-1{margin-left:2px}#outline .depth-2{margin-left:24px}#outline .depth-3{margin-left:46px}
+#checks li+li{margin-top:var(--space-2)}
+#checks .problem,#checks .warning{padding-left:var(--space-3);border-left:3px solid var(--caution)}#checks .problem{border-color:var(--fail)}
+#eligibility li{padding:var(--space-3) 0;border-top:1px solid var(--line-light)}#eligibility li:last-child{border-bottom:1px solid var(--line-light)}
+#eligibility strong{font-weight:600}
+#visitor{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--space-4)}
+#visitorResult{margin-top:var(--space-2);font-weight:500}
+#testVisitors:empty{display:none}
+.hx-btn:disabled{border-color:var(--line-light);background:var(--ash-100);color:var(--ink-muted);cursor:not-allowed}
+#technical[open]{padding-bottom:var(--space-5)}
+#technical h4{margin-top:var(--space-5)}#technical summary+h4{margin-top:var(--space-2)}
+pre{max-height:360px;margin:var(--space-3) 0 0;padding:var(--space-4);overflow:auto;border:1px solid var(--line-light);background:var(--sheet);font:400 14px/22px var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* What exists. The status is always written out, never shown by color alone. */
+.hx-notes{padding-top:var(--space-5)}
+#capabilities{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:0 var(--space-6)}
+#capabilities li{display:grid;align-content:start;padding:var(--space-3) 0;border-top:1px solid var(--line-dark)}
+#capabilities strong{font-weight:600}#capabilities p{padding:0}
+.tag{font-size:14px;line-height:20px;color:var(--surface-quiet)}.tag.verified{color:var(--pass-dark)}
+.founder-access{display:grid;justify-items:start}.founder-access p{max-width:75ch}.founder-access a{display:inline;padding:0}
+.page-foot{padding:var(--space-4) var(--space-5);border-top:1px solid var(--line-dark);font-size:14px;line-height:20px;color:var(--on-dark-muted)}
+
+dialog{max-width:min(480px,calc(100vw - 32px));padding:var(--space-5);border:1px solid var(--control-line-dark);border-radius:var(--radius-control)}
+dialog::backdrop{background:var(--housing-900);opacity:.85}
+/* A short fade and 8px rise, quicker on the way out. Browsers that can't animate a dialog open and close it at once. */
+@media (prefers-reduced-motion:no-preference){
+ dialog,dialog::backdrop{opacity:0;transition:opacity .12s ease-out,transform .12s ease-out,overlay .12s allow-discrete,display .12s allow-discrete}
+ dialog{transform:translateY(4px);pointer-events:none}
+ dialog[open]{opacity:1;transform:none;pointer-events:auto;transition-duration:.2s}
+ dialog[open]::backdrop{opacity:.85;transition-duration:.2s}
+}
+/* Glass is only for surfaces that float over the page, never for results, tables or forms. Without support, or when a visitor asks for less transparency or more contrast, the solid dialog above stays. */
+@media screen and (forced-colors:none){@media not (prefers-reduced-transparency:reduce){@media not (prefers-contrast:more){@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) and (color:color-mix(in srgb,red,blue)){
+ dialog.hx-housing{background:color-mix(in srgb,var(--housing-900) 82%,transparent);border-color:color-mix(in srgb,var(--control-line-dark) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+ dialog[open]::backdrop{opacity:.68}
+}}}}
+/* Last, because a later rule for the same surface would replace the start of its fade. */
+@media (prefers-reduced-motion:no-preference){@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:translateY(8px)}}}
+dialog p{margin-top:var(--space-3)!important;overflow-wrap:anywhere}dialog .actions{margin-top:var(--space-5)}
+
+/* The user guide, and the line that names a review copy */
+.guide{max-width:860px;margin:auto;padding:var(--space-6)}
+.guide>*{max-width:70ch}.guide>.table{max-width:none}
+.guide h1{font:600 32px/37px var(--font-sans);letter-spacing:-.01em}
+.guide h2{margin-top:var(--space-6)}.guide h3{margin-top:var(--space-5);font:600 17px/24px var(--font-sans)}
+.guide p,.guide ul,.guide ol{margin-top:var(--space-3)}.guide ul,.guide ol{padding-left:24px}.guide li+li{margin-top:var(--space-2)}.guide li{overflow-wrap:anywhere}
+.guide strong{font-weight:600}.guide code,.review-copy code{font:400 .88em var(--font-mono);overflow-wrap:anywhere}
+.guide .table{margin-top:var(--space-4);overflow-x:auto}
+.guide table{width:100%;border-collapse:collapse;font-size:15px;line-height:22px}
+.guide th{padding:0 16px 8px 0;text-align:left;vertical-align:bottom;font-weight:500;color:var(--ink-muted)}
+.guide td{padding:10px 16px 10px 0;border-top:1px solid var(--line-light);vertical-align:top}
+.review-copy{margin-top:var(--space-5)!important;font-size:15px;line-height:22px;color:var(--surface-quiet)}
+
+@media(min-width:1001px){.hx-tool{grid-template-columns:400px minmax(0,1fr)}}
+@media(max-width:1000px){.build{max-width:560px}}
+@media(max-width:760px){
+ .hx-answer p#answer{font-size:26px;line-height:31px}
+ .hx-result:has(#outline:empty) #answer{font-size:17px;line-height:26px}
+ .guide{margin-inline:calc(-1*var(--space-4));padding:var(--space-5) var(--space-4)}
+ .page-foot{padding-inline:var(--space-4)}
+}
+@media(max-width:400px){.load{grid-template-columns:1fr}}
+@media(forced-colors:active){.rule-group,dialog{border-color:CanvasText}.hx-btn:disabled{color:GrayText;border-color:GrayText}}
+@media print{.hx-part{break-inside:auto}.found{break-inside:avoid}.hx-reading h4,.hx-reading summary,.hx-reading h4+.hx-note{break-after:avoid}.hx-answer p#answer{font-size:22px;line-height:27px;color:var(--ink)}pre{max-height:none;font-size:11px;line-height:16px}#capabilities{grid-template-columns:1fr 1fr;font-size:12px;line-height:17px}.tag.verified{color:var(--pass)}#capabilities p,.tag{font-size:12px;line-height:17px}.guide{padding:0;max-width:none}.page-foot{border:0;color:var(--ink-muted);padding:12px 0}}

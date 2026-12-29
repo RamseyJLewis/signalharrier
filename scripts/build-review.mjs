@@ -56,11 +56,21 @@ export const reviewLabel = commit => `<p class="review-copy">Review copy of comm
 
 export async function buildReview(output, commit) {
   if (!/^[0-9a-f]{40}$/.test(commit)) throw Error('A review copy needs a full commit id.');
-  const styles = await read('demo/styles.css'), images = new Map();
-  for (const [source, name] of previewFiles.filter(([source]) => source.endsWith('.png'))) images.set(name, 'data:image/png;base64,' + (await readFile(join(root, source))).toString('base64'));
-  // One file per page: styles and images go inside, and the policy names them exactly.
+  const packaged = ending => previewFiles.filter(([source]) => source.endsWith(ending)), images = new Map();
+  const inline = async (source, type) => `data:${type};base64,` + (await readFile(join(root, source))).toString('base64');
+  for (const [source, name] of packaged('.png')) images.set(name, await inline(source, 'image/png'));
+  // The pages load these in the same order as the package lists them.
+  const sheets = packaged('.css').map(([, name]) => `<link rel="stylesheet" href="./${name}">\n`).join('');
+  const styles = (await Promise.all(packaged('.css').map(([source]) => read(source)))).join('\n');
+  // One file per page: styles, fonts and images go inside, and the policy names them exactly.
+  // The hosted pages link to the other products. The offline copy keeps only the names of this one.
+  const withoutSuiteLinks = html => {
+    const parts = /<a class="hx-home" [^>]*>(<svg [\s\S]*?<\/svg>Harrier CX)<span[^>]*>[^<]*<\/span><\/a><ul class="hx-tools">[\s\S]*?<\/ul><span class="hx-end"><a [^>]*>[^<]*<\/a><\/span>/;
+    if (!parts.test(html)) throw Error('The suite header was not found.');
+    return html.replace(parts, '<span class="hx-home">$1</span><span class="hx-here">SignalHarrier</span>');
+  };
   const selfContained = html => {
-    let page = only(html, '<link rel="stylesheet" href="./styles.css">', `<style>${styles}</style>`);
+    let page = only(withoutSuiteLinks(html), sheets, `<style>${styles}</style>\n`);
     page = only(only(page, "style-src 'self'", `style-src 'sha256-${sha256(styles, 'base64')}'`), "img-src 'self'", 'img-src data:');
     for (const [name, data] of images) page = page.replaceAll(`"./${name}"`, `"${data}"`);
     return only(page, 'Development preview', 'Review copy ' + commit.slice(0, 7));
@@ -78,10 +88,11 @@ export async function buildReview(output, commit) {
   // The checks use the guide's page, with their own text.
   const checks = renderMarkdown((await read('docs/HANDS-ON-CHECKS.md')).replaceAll('](USER-GUIDE.md#', '](#guide-'));
   const start = selfGuide.replace(/<title>[^<]*/, () => '<title>' + checks.title + ' | Harrier CX')
-    .replace(/(<main class="guide">\n)[\s\S]*(\n<p><a href="\.\/index\.html">)/, (_, open, close) => open + checks.html.replaceAll('href="#guide-', 'href="./guide.html#')
+    .replace(/(<div class="guide hx-sheet">\n)[\s\S]*(\n<p><a href="\.\/index\.html">)/, (_, open, close) => open + checks.html.replaceAll('href="#guide-', 'href="./guide.html#')
       + `\n<p><a href="./practitioner-worksheet.html">Open the sample worksheet for the practitioner</a></p>` + close);
-  const files = { 'START-HERE.html': start, 'index.html': app, 'guide.html': selfGuide, 'practitioner-worksheet.html': only(practitionerSample(), '<main>\n', '<main>\n' + label + '\n') };
-  for (const [name, html] of Object.entries(files)) if (/(?:src|href)="(?!data:|#|\.\/(?:index|guide|practitioner-worksheet)\.html)/.test(html.replace(/<script>[\s\S]*<\/script>/, ''))) throw Error('Outside reference in ' + name);
+  const licenses = Object.fromEntries(await Promise.all(packaged('.txt').map(async ([source, name]) => [name, await read(source)])));
+  const files = { ...licenses, 'START-HERE.html': start, 'index.html': app, 'guide.html': selfGuide, 'practitioner-worksheet.html': only(practitionerSample(), '<main>\n', '<main>\n' + label + '\n') };
+  for (const [name, html] of Object.entries(files)) if (name.endsWith('.html') && /(?:src|href)="(?!data:|#|\.\/(?:index|guide|practitioner-worksheet)\.html)/.test(html.replace(/<script>[\s\S]*<\/script>/, ''))) throw Error('Outside reference in ' + name);
   await mkdir(output);
   for (const [name, html] of Object.entries(files)) await writeFile(join(output, name), html, { flag: 'wx' });
   const manifest = { product: 'SignalHarrier', kind: 'synthetic-review-copy', productionReady: false, offline: true, commit, files: Object.entries(files).map(([name, html]) => ({ name, sha256: sha256(html, 'hex'), size: Buffer.byteLength(html) })) };

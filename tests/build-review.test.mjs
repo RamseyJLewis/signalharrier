@@ -21,14 +21,14 @@ test('the review copy names its commit, is not a release and allows only its own
  const temp=await mkdtemp(join(tmpdir(),'harrier-review-')),out=join(temp,'review'),commit='a'.repeat(40);
  try{
   await assert.rejects(()=>buildReview(out,'main'),/full commit id/);await buildReview(out,commit);
-  const names=['START-HERE.html','guide.html','index.html','practitioner-worksheet.html','review-manifest.json'];assert.deepEqual((await readdir(out)).sort(),names);
+  const names=['START-HERE.html','barlow-ofl.txt','guide.html','ibm-plex-mono-ofl.txt','index.html','practitioner-worksheet.html','review-manifest.json'];assert.deepEqual((await readdir(out)).sort(),names);
   const manifest=JSON.parse(await readFile(join(out,'review-manifest.json'),'utf8'));
   assert.deepEqual([manifest.commit,manifest.kind,manifest.productionReady,manifest.offline],[commit,'synthetic-review-copy',false,true]);
   for(const {name,sha256} of manifest.files)assert.equal(createHash('sha256').update(await readFile(join(out,name))).digest('hex'),sha256);
   // Each page can be passed on alone, so each carries the whole label and cannot use the network.
   const label=reviewLabel(commit);assert.equal(label.replace(/<[^>]+>/g,''),`Review copy of commit ${commit}. Synthetic data only. Works offline. Not a release.`);
-  assert.deepEqual(manifest.files.map(file=>file.name).sort(),names.filter(name=>name.endsWith('.html')));
-  for(const {name} of manifest.files){
+  assert.deepEqual(manifest.files.map(file=>file.name).sort(),names.filter(name=>name!=='review-manifest.json'));
+  for(const {name} of manifest.files.filter(file=>file.name.endsWith('.html'))){
    const html=await readFile(join(out,name),'utf8'),policy=html.match(/http-equiv="Content-Security-Policy" content="([^"]*)"/i)[1];
    assert.equal(html.split(label).length,2,name);assert.match(policy,/^default-src 'none';/,name);assert.doesNotMatch(policy,/https?:|\*|connect-src (?!'none')/,name);
   }
