@@ -65,7 +65,7 @@ export async function buildReview(output, commit) {
   // One file per page: styles, fonts and images go inside, and the policy names them exactly.
   // The hosted pages link to the other products. The offline copy keeps only the names of this one.
   const withoutSuiteLinks = html => {
-    const parts = /<a class="hx-home" [^>]*>(<svg [\s\S]*?<\/svg>Harrier CX)<span[^>]*>[^<]*<\/span><\/a><ul class="hx-tools">[\s\S]*?<\/ul><span class="hx-end">[\s\S]*?<\/span><\/a><\/span>/;
+    const parts = /<a class="hx-home" [^>]*>(<svg [\s\S]*?<\/svg>Harrier CX)<span[^>]*>[^<]*<\/span><\/a><ul class="hx-tools">[\s\S]*?<\/ul><span class="hx-end"><a [^>]*>[^<]*<\/a><\/span>/;
     if (!parts.test(html)) throw Error('The suite header was not found.');
     return html.replace(parts, '<span class="hx-home">$1</span><span class="hx-here">SignalHarrier</span>');
   };
