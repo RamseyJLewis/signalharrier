@@ -63,13 +63,14 @@ dialog::backdrop{background:var(--housing-900);opacity:.85}
  dialog{transform:translateY(4px);pointer-events:none}
  dialog[open]{opacity:1;transform:none;pointer-events:auto;transition-duration:.2s}
  dialog[open]::backdrop{opacity:.85;transition-duration:.2s}
- @starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:translateY(8px)}}
 }
 /* Glass is only for surfaces that float over the page, never for results, tables or forms. Without support, or when a visitor asks for less transparency or more contrast, the solid dialog above stays. */
 @media screen and (forced-colors:none){@media not (prefers-reduced-transparency:reduce){@media not (prefers-contrast:more){@supports ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) and (color:color-mix(in srgb,red,blue)){
  dialog.hx-housing{background:color-mix(in srgb,var(--housing-900) 82%,transparent);border-color:color-mix(in srgb,var(--control-line-dark) 70%,transparent);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
  dialog[open]::backdrop{opacity:.68}
 }}}}
+/* Last, because a later rule for the same surface would replace the start of its fade. */
+@media (prefers-reduced-motion:no-preference){@starting-style{dialog[open],dialog[open]::backdrop{opacity:0}dialog[open]{transform:translateY(8px)}}}
 dialog p{margin-top:var(--space-3)!important;overflow-wrap:anywhere}dialog .actions{margin-top:var(--space-5)}
 
 /* The user guide, and the line that names a review copy */
